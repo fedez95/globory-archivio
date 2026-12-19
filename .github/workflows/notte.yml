@@ -1,0 +1,33 @@
+name: Archivio voli notturno
+
+on:
+  schedule:
+    - cron: '40 3 * * *'   # ogni notte, quando adsb.lol ha pubblicato il giorno prima
+  workflow_dispatch:
+    inputs:
+      giorni:
+        description: 'Giorni da elaborare (AAAA-MM-GG separati da spazi). Vuoto = ieri + arretrati'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: archivio
+  cancel-in-progress: false
+
+jobs:
+  notte:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Elabora e pubblica
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARRETRATI: '6'
+        run: python -m globory_archivio.notte ${{ github.event.inputs.giorni }}
